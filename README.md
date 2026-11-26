@@ -43,10 +43,6 @@ Kullanılan imajlar:
 | `nginx:1.30-alpine` | Web sayfası örneklerinde |
 | `gcc:16` | Sadece multi-stage örneğinde, derleme için |
 
-## ✅ Otomatik test
-
-Her push'ta [GitHub Actions](.github/workflows/ci.yml) bütün örnekleri sıfırdan derleyip çalıştırır ve beklenen sonucu verip vermediklerini kontrol eder. Multi-stage örneğindeki iki imajın boyutunu da çalışmanın özet sayfasına yazar.
-
 ## 📄 Lisans
 
 [CC0 1.0](LICENSE): İzin almadan, kaynak göstermeden istediğin gibi kullanabilirsin.
