@@ -1,0 +1,6 @@
+# Karşılaştırma için tek aşamalı sürüm: derleyici ve bütün araçlar son imajda kalıyor
+FROM gcc:16
+WORKDIR /kaynak
+COPY merhaba.c .
+RUN gcc -O2 -o merhaba merhaba.c
+CMD ["/kaynak/merhaba"]

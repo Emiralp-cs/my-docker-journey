@@ -1,0 +1,45 @@
+name: compose-saati
+
+services:
+  saat:
+    image: alpine:3.24
+    # Her ARALIK saniyede bir saati paylaşılan volume'deki bir dosyaya yazar
+    command: ["sh", "-c", "while true; do date '+%H:%M:%S' > /veri/saat.txt; sleep $$ARALIK; done"]
+    environment:
+      ARALIK: ${ARALIK:-5}
+    volumes:
+      - saat-verisi:/veri
+    networks:
+      - journey-agi
+    restart: unless-stopped
+    # Küçük bir init süreci: durdurma sinyalini betiğe iletir.
+    # Olmadan "docker compose down" bu servis için 10 saniye bekler.
+    init: true
+    mem_limit: 32m
+    cpus: 0.25
+
+  web:
+    image: nginx:1.30-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./site/index.html:/usr/share/nginx/html/index.html:ro
+      # Aynı volume burada salt okunur: Nginx sadece okur, saat servisi yazar
+      - saat-verisi:/usr/share/nginx/html/saat:ro
+    networks:
+      - journey-agi
+    depends_on:
+      - saat
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    mem_limit: 64m
+
+networks:
+  journey-agi: {}
+
+volumes:
+  saat-verisi: {}

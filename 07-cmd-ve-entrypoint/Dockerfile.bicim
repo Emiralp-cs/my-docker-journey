@@ -1,0 +1,8 @@
+FROM alpine:3.24
+ENV MESAJ="Merhaba"
+
+# Shell biçimi: komut /bin/sh -c ile çalışır, $MESAJ değişkeni çözülür
+# CMD echo $MESAJ
+
+# Exec biçimi (köşeli parantez): kabuk yok, $MESAJ olduğu gibi yazılır
+CMD ["echo", "$MESAJ"]

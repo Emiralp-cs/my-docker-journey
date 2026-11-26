@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Docker Compose Saati</title>
+  <style>
+    body { font-family: system-ui, sans-serif; text-align: center; padding-top: 4rem; }
+    #saat { font-size: 4rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Docker Compose Saati</h1>
+  <p>Saat, ayrı bir container tarafından yazılıyor ve Nginx ile paylaşılan bir volume'den okunuyor.</p>
+  <div id="saat">--:--:--</div>
+  <script>
+    async function guncelle() {
+      try {
+        const yanit = await fetch("/saat/saat.txt", { cache: "no-store" });
+        document.getElementById("saat").textContent = await yanit.text();
+      } catch (hata) {
+        document.getElementById("saat").textContent = "okunamadı";
+      }
+    }
+    guncelle();
+    setInterval(guncelle, 1000);
+  </script>
+</body>
+</html>

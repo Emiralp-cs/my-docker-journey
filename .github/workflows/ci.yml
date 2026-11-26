@@ -1,0 +1,125 @@
+name: Örnekleri test et
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 02 - İlk Dockerfile
+        working-directory: 02-ilk-dockerfile
+        run: |
+          docker build -t merhaba:1.0 .
+          docker run --rm merhaba:1.0 | grep "Merhaba"
+
+      - name: 03 - Statik web sitesi
+        working-directory: 03-statik-web-sitesi
+        run: |
+          docker build -t benim-sitem:1.0 .
+          docker run -d --name site -p 8080:80 benim-sitem:1.0
+          sleep 2
+          curl -fsS http://localhost:8080 | grep "Merhaba"
+          docker rm -f site
+
+      - name: 04 - Volume
+        run: |
+          docker volume create notlar
+          docker run --rm -v notlar:/veri alpine:3.24 sh -c 'echo "ilk not" >> /veri/notlar.txt'
+          docker run --rm -v notlar:/veri alpine:3.24 cat /veri/notlar.txt | grep "ilk not"
+          docker volume rm notlar
+
+      - name: 05 - Ağ
+        run: |
+          docker network create benim-agim
+          docker run -d --name web --network benim-agim nginx:1.30-alpine
+          sleep 2
+          docker run --rm --network benim-agim alpine:3.24 wget -q -O - http://web | grep -i "nginx"
+          docker rm -f web
+          docker network rm benim-agim
+
+      - name: 06 - Ortam değişkenleri
+        working-directory: 06-ortam-degiskenleri
+        run: |
+          docker build -t ortam:1.0 .
+          docker run --rm --env-file ayarlar.env ortam:1.0 | grep "KULLANICI: Emir"
+
+      - name: 07 - CMD ve ENTRYPOINT
+        working-directory: 07-cmd-ve-entrypoint
+        run: |
+          docker build -t pinger:1.0 .
+          docker run --rm pinger:1.0 127.0.0.1 | grep "3 packets transmitted"
+          docker build -t bicim -f Dockerfile.bicim .
+          # Exec biçiminde değişken çözülmez, çıktı tam olarak "$MESAJ" olmalı
+          # shellcheck disable=SC2016
+          test "$(docker run --rm bicim)" = '$MESAJ'
+
+      - name: 08 - ARG ve LABEL
+        working-directory: 08-arg-ve-label
+        run: |
+          docker build --build-arg RENK=tomato -t renkli:kirmizi .
+          docker run --rm --entrypoint cat renkli:kirmizi /usr/share/nginx/html/index.html | grep "rengi: tomato"
+          test "$(docker inspect renkli:kirmizi --format '{{index .Config.Labels "renk"}}')" = "tomato"
+
+      - name: 09 - Healthcheck
+        working-directory: 09-healthcheck
+        run: |
+          docker build -t saglikli:1.0 .
+          docker run -d --name saglik saglikli:1.0
+          for _ in $(seq 1 30); do
+            durum=$(docker inspect -f '{{.State.Health.Status}}' saglik)
+            [ "$durum" = "healthy" ] && break
+            sleep 1
+          done
+          echo "Durum: $durum"
+          test "$durum" = "healthy"
+          docker rm -f saglik
+
+      - name: 10 - Multi-stage
+        working-directory: 10-multi-stage
+        run: |
+          docker build -t merhaba-c:cok-asamali .
+          docker build -t merhaba-c:tek-asamali -f Dockerfile.tek .
+          docker run --rm merhaba-c:cok-asamali | grep "Merhaba"
+          docker images merhaba-c
+          {
+            echo "## Multi-stage: imaj boyutları"
+            echo ""
+            echo "| İmaj | Boyut |"
+            echo "|---|---|"
+            echo "| Tek aşamalı (\`gcc:16\`) | $(docker image ls merhaba-c:tek-asamali --format '{{.Size}}') |"
+            echo "| Çok aşamalı (\`scratch\`) | $(docker image ls merhaba-c:cok-asamali --format '{{.Size}}') |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 11 - Kaynak sınırları
+        run: |
+          # Bellek sınırını aşan container öldürülmeli (çıkış kodu 137)
+          set +e
+          docker run --name bellek --memory 32m --memory-swap 32m alpine:3.24 sh -c 'tail /dev/zero'
+          kod=$?
+          set -e
+          echo "Çıkış kodu: $kod"
+          test "$kod" = "137"
+          test "$(docker inspect bellek --format '{{.State.OOMKilled}}')" = "true"
+          docker rm bellek
+
+      - name: 13 - Docker Compose
+        working-directory: 13-compose
+        run: |
+          docker compose up -d --wait --wait-timeout 60
+          docker compose ps
+          ilk=$(curl -fsS http://localhost:8080/saat/saat.txt)
+          sleep 6
+          sonra=$(curl -fsS http://localhost:8080/saat/saat.txt)
+          echo "Saat: $ilk -> $sonra"
+          test "$ilk" != "$sonra"
+          curl -fsS http://localhost:8080 | grep "Docker Compose Saati"
+          docker compose down -v
