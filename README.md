@@ -1,6 +1,6 @@
 # 🐳 My Docker Journey
 
-Docker öğrenirken hazırladığım, konu konu ilerleyen küçük ve uygulamalı örnekler. Udemy'deki **A'dan Z'ye Docker** kursunu bitirdikten sonra konuları kendi örneklerimle tekrar ettim ve not aldım.
+Docker öğrenirken hazırladığım, konu konu ilerleyen küçük ve uygulamalı örnekler(Yapay zeka ile notlar düzenlenmiştir.). Udemy'deki **A'dan Z'ye Docker** kursunu bitirdikten sonra konuları kendi örneklerimle tekrar ettim ve not aldım. Özgür Öztürk hocama çok teşekkürler.
 
 Her klasör tek bir konuya odaklanıyor: birkaç satırlık dosyalar, çalıştırılacak komutlar, gerçek çıktılar ve sonunda kendi başına deneyebileceğin küçük alıştırmalar. Programlama bilgisi gerekmiyor. Örneklerde sadece Alpine ve Nginx imajları, birkaç satır shell betiği ve HTML var.
 
